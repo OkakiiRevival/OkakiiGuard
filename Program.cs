@@ -14,7 +14,7 @@ namespace OkakiiGuard;
 
 internal static class Program
 {
-    public const string Version = "9";
+    public const string Version = "10";
     private static string BaseUrl => Obf.Base;
 
     private static HttpClient http = null!;
@@ -130,6 +130,7 @@ internal static class Program
                 found.Add(new Finding("guard-debugger", true, "A debugger is attached to the Okakii anti-cheat", new(), "guard-debugger"));
             if (first) Run(scans.ClientFiles);
             Run(scans.Modules);
+            Run(scans.Drivers);
             Run(scans.Handles);
             Run(scans.Memory);
             Run(scans.Threads);

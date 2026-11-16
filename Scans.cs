@@ -56,6 +56,64 @@ internal sealed class Scans
     private bool First(string key) => seen.Add(key);
 
     // ---- 1. modules: every DLL in the game must be a client file or come from a trusted publisher ----
+    // Loaded kernel drivers. On a normal system Driver Signature Enforcement blocks unsigned
+    // drivers, so an unsigned driver from a user-writable folder (the classic cheat IOCTL driver)
+    // is a strong signal; a driver whose backing file was deleted after loading (load-and-unlink
+    // evasion) from such a folder is treated the same. Legit OS/vendor drivers live under Windows
+    // and are trusted by location, so this mirrors the user-mode module scan without new allowlists.
+    public IEnumerable<Finding> Drivers()
+    {
+        Native.EnumDeviceDrivers(Array.Empty<IntPtr>(), 0, out uint needed);
+        if (needed == 0) yield break;
+        var images = new IntPtr[needed / (uint)IntPtr.Size];
+        if (!Native.EnumDeviceDrivers(images, needed, out needed)) yield break;
+
+        var buf = new char[1024];
+        foreach (var img in images)
+        {
+            if (img == IntPtr.Zero) continue;
+            uint len = Native.GetDeviceDriverFileNameW(img, buf, (uint)buf.Length);
+            if (len == 0 || len >= buf.Length) continue;
+            var path = NormalizeDriverPath(new string(buf, 0, (int)len));
+            if (path == null) continue;
+
+            // A kernel driver backed by a now-missing file in a user-writable folder = load-and-unlink.
+            if (!File.Exists(path))
+            {
+                if (Trust.IsUserWritable(path) && First("drv-gone|" + path))
+                    yield return new Finding("vanished-driver", true,
+                        $"Kernel driver loaded then its file removed: {Path.GetFileName(path)}",
+                        new() { new(path, null, null, "driver image not on disk, from a user-writable folder") }, "drv|" + path);
+                continue;
+            }
+
+            var t = Trust.Evaluate(path);
+            if (t.Level == TrustLevel.Trusted) continue;
+            if (!First("drv|" + path + "|" + t.Sha256)) continue;
+            bool strong = t.Level == TrustLevel.Unsigned && t.UserWritableLocation;
+            var name = Path.GetFileName(path);
+            var summary = t.Level == TrustLevel.Unsigned
+                ? $"Unsigned kernel driver loaded: {name}"
+                : $"Kernel driver from an unrecognised publisher loaded: {name}";
+            yield return new Finding(t.Level == TrustLevel.Unsigned ? "untrusted-driver" : "unknown-publisher-driver", strong, summary,
+                new() { new(path, t.Sha256, t.Signer, strong ? "unsigned, from a user-writable folder" : null) }, "drv|" + path);
+        }
+    }
+
+    // Driver paths come as \SystemRoot\..., \??\C:\..., or a bare path; make them a real filesystem path.
+    private static string? NormalizeDriverPath(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return null;
+        var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if (raw.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(win, raw["\\SystemRoot\\".Length..]);
+        if (raw.StartsWith(@"\??\")) return raw[4..];
+        if (raw.StartsWith(@"\Windows\", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(Path.GetPathRoot(win) ?? "C:\\", raw.TrimStart('\\'));
+        if (raw.Length >= 2 && raw[1] == ':') return raw;
+        return null;
+    }
+
     public IEnumerable<Finding> Modules()
     {
         var list = new List<ModuleRange>();

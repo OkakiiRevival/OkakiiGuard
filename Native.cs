@@ -92,6 +92,8 @@ internal static class Native
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool ReadProcessMemory(IntPtr proc, IntPtr addr, byte[] buf, UIntPtr size, out UIntPtr read);
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool WriteProcessMemory(IntPtr proc, IntPtr addr, byte[] buf, UIntPtr size, out UIntPtr written);
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool CheckRemoteDebuggerPresent(IntPtr proc, out bool present);
+    [DllImport("psapi.dll", SetLastError = true)] public static extern bool EnumDeviceDrivers([Out] IntPtr[] image, uint cb, out uint needed);
+    [DllImport("psapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern uint GetDeviceDriverFileNameW(IntPtr image, [Out] char[] filename, uint size);
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool DuplicateHandle(IntPtr srcProc, IntPtr src, IntPtr dstProc, out IntPtr dst, uint access, bool inherit, uint options);
     [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32.dll", SetLastError = true)] public static extern int GetProcessId(IntPtr proc);
