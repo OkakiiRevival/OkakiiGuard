@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -14,7 +14,7 @@ namespace OkakiiGuard;
 
 internal static class Program
 {
-    public const string Version = "10";
+    public const string Version = "11";
     private static string BaseUrl => Obf.Base;
 
     private static HttpClient http = null!;

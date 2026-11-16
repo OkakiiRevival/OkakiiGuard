@@ -90,7 +90,11 @@ internal sealed class Scans
             var t = Trust.Evaluate(path);
             if (t.Level == TrustLevel.Trusted) continue;
             if (!First("drv|" + path + "|" + t.Sha256)) continue;
-            bool strong = t.Level == TrustLevel.Unsigned && t.UserWritableLocation;
+            // A kernel driver dropped into a user-writable folder is cheat-shaped whether it is
+            // unsigned or signed by a publisher we don't recognise (the "buy a cheap cert / BYOVD"
+            // route). Legit vendor drivers are either under \Windows (trusted by location above)
+            // or in Program Files (not user-writable), so they stay weak-report at most.
+            bool strong = t.UserWritableLocation;
             var name = Path.GetFileName(path);
             var summary = t.Level == TrustLevel.Unsigned
                 ? $"Unsigned kernel driver loaded: {name}"
