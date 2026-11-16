@@ -60,12 +60,10 @@ internal static class DiscordRpc
             w.WriteString("large_image", "https://okakii.lol/img/okakii-logo-v2.png");
             w.WriteString("large_text", "Okakii");
             w.WriteEndObject();
-            if (placeId > 0)
-            {
-                w.WriteStartArray("buttons");
-                w.WriteStartObject(); w.WriteString("label", "View game"); w.WriteString("url", $"https://okakii.lol/games/{placeId}/--"); w.WriteEndObject();
-                w.WriteEndArray();
-            }
+            w.WriteStartArray("buttons");
+            w.WriteStartObject(); w.WriteString("label", "Website"); w.WriteString("url", "https://okakii.lol"); w.WriteEndObject();
+            w.WriteStartObject(); w.WriteString("label", "Discord"); w.WriteString("url", "https://discord.gg/mGSq6Qx8gU"); w.WriteEndObject();
+            w.WriteEndArray();
             w.WriteEndObject();
             w.WriteEndObject();
         });
