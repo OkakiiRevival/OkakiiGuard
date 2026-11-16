@@ -23,17 +23,28 @@ internal static class DiscordRpc
                 name = doc.RootElement.GetProperty("Name").GetString() ?? "";
             }
             catch { }
+            string user = "", headshot = "";
+            try
+            {
+                using var me = JsonDocument.Parse(http.GetStringAsync($"{baseUrl}/apisite/users/v1/users/authenticated").Result);
+                user = me.RootElement.GetProperty("name").GetString() ?? "";
+                var id = me.RootElement.GetProperty("id").GetInt64();
+                using var th = JsonDocument.Parse(http.GetStringAsync($"{baseUrl}/apisite/thumbnails/v1/users/avatar-headshot?userIds={id}&size=150x150&format=png&isCircular=false").Result);
+                var url = th.RootElement.GetProperty("data")[0].GetProperty("imageUrl").GetString() ?? "";
+                headshot = url.StartsWith("/") ? "https://okakii.lol" + url : url;
+            }
+            catch { }
             var started = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             // Discord may start after the game, or restart mid-session, so keep reconnecting.
             while (true)
             {
-                try { Run(placeId, year, name, started, log); } catch (Exception e) { log("rpc: " + e.Message); }
+                try { Run(placeId, year, name, user, headshot, started, log); } catch (Exception e) { log("rpc: " + e.Message); }
                 Thread.Sleep(15_000);
             }
         }) { IsBackground = true }.Start();
     }
 
-    private static void Run(long placeId, string year, string name, long started, Action<string> log)
+    private static void Run(long placeId, string year, string name, string user, string headshot, long started, Action<string> log)
     {
         NamedPipeClientStream? pipe = null;
         for (int i = 0; i < 10 && pipe == null; i++)
@@ -59,6 +70,7 @@ internal static class DiscordRpc
             w.WriteStartObject("assets");
             w.WriteString("large_image", "https://okakii.lol/img/okakii-logo-v2.png");
             w.WriteString("large_text", "Okakii");
+            if (headshot.Length > 0) { w.WriteString("small_image", headshot); w.WriteString("small_text", "Playing as @" + user); }
             w.WriteEndObject();
             w.WriteStartArray("buttons");
             w.WriteStartObject(); w.WriteString("label", "Website"); w.WriteString("url", "https://okakii.lol"); w.WriteEndObject();
