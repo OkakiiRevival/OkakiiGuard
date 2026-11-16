@@ -14,7 +14,7 @@ namespace OkakiiGuard;
 
 internal static class Program
 {
-    public const string Version = "7";
+    public const string Version = "8";
     private static string BaseUrl => Obf.Base;
 
     private static HttpClient http = null!;
@@ -117,6 +117,7 @@ internal static class Program
             }
         }) { IsBackground = true };
         heartbeat.Start();
+        FpsUnlock.Start(gamePid, DebugLog);
 
         var started = DateTime.UtcNow;
         bool first = true;
