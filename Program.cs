@@ -14,7 +14,7 @@ namespace OkakiiGuard;
 
 internal static class Program
 {
-    public const string Version = "11";
+    public const string Version = "12";
     private static string BaseUrl => Obf.Base;
 
     private static HttpClient http = null!;
@@ -118,6 +118,7 @@ internal static class Program
         }) { IsBackground = true };
         heartbeat.Start();
         FpsUnlock.Start(gamePid, DebugLog);
+        WindowTitle.Start(gamePid, DebugLog);
         DiscordRpc.Start(placeId, year, BaseUrl, http, DebugLog);
 
         var started = DateTime.UtcNow;
