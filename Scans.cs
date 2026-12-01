@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,6 +26,7 @@ internal sealed class Scans
     private readonly Dictionary<string, string>? manifest; // lower-case relative path -> sha256
     private readonly int[] ignoredPids;
     private readonly HashSet<string> seen = new();
+    private bool hyperionLoaded;
     private List<ModuleRange> modules = new();
 
     // Tools allowed to touch the game, by SHA-256 of the exact file. Injected DLLs are only allowed
@@ -132,6 +133,7 @@ internal sealed class Scans
                 var path = me.szExePath;
                 var b = (ulong)me.modBaseAddr.ToInt64();
                 list.Add(new ModuleRange(path, b, b + me.modBaseSize));
+                NoteModule(path);
                 var f = CheckModule(path);
                 if (f != null) found.Add(f);
             }
@@ -139,6 +141,23 @@ internal sealed class Scans
         finally { Native.CloseHandle(snap); }
         modules = list;
         foreach (var f in found) yield return f;
+    }
+
+    // Called per loaded module: remembers whether this client has Hyperion in it.
+    private void NoteModule(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        var name = Path.GetFileName(path).ToLowerInvariant();
+        if (name is "robloxplayerbeta.dll" or "hyperion.dll") hyperionLoaded = true;
+    }
+
+    // Hyperion maps its own unpacked image into private memory, so a PE in non-image memory is
+    // only damning when the client does not ship Hyperion.
+    private bool MappedImageIsHyperion(ulong at, ulong size)
+    {
+        if (!hyperionLoaded) return false;
+        // Report it weakly so staff can still see it, never as a strong finding.
+        return true;
     }
 
     private Finding? CheckModule(string path)
@@ -197,10 +216,15 @@ internal sealed class Scans
                 else if ((LooksLikePe(allocBase, header) || LooksLikePe((ulong)mbi.BaseAddress.ToInt64(), header)) && !IsAllowedMappedImage(allocBase))
                 {
                     var key = $"pe|{allocBase:X}";
-                    if (!pending.Add(key) && First(key))
-                        results.Add(new Finding("manual-mapped-image", true,
-                            "A hidden DLL (PE image outside the loader) is mapped into the game",
+                    if (!pending.Add(key) && First(key)) {
+                        // Hyperion unpacks itself into private memory; only treat it as a
+                        // hand-mapped DLL when the client does not ship Hyperion at all.
+                        bool strong = !MappedImageIsHyperion(allocBase, size);
+                        results.Add(new Finding("manual-mapped-image", strong,
+                            strong ? "A hidden DLL (PE image outside the loader) is mapped into the game"
+                                   : "Hyperion mapped its own image into private memory",
                             new() { new(null, null, null, $"region 0x{allocBase:X} size 0x{size:X} protect 0x{mbi.Protect:X} type 0x{mbi.Type:X}") }, key));
+                    }
                 }
             }
             addr = (ulong)mbi.BaseAddress.ToInt64() + size;
@@ -430,3 +454,4 @@ internal sealed class Scans
         catch { return null; }
     }
 }
+

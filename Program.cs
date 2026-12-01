@@ -14,7 +14,7 @@ namespace OkakiiGuard;
 
 internal static class Program
 {
-    public const string Version = "12";
+    public const string Version = "17";
     private static string BaseUrl => Obf.Base;
 
     private static HttpClient http = null!;
