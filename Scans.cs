@@ -41,6 +41,14 @@ internal sealed class Scans
     };
     private readonly HashSet<string> injectorDirs = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ulong, ModuleRange> allowedImages = new();
+    // Client files the guard does not police. Localization data is plain CSV the client never
+    // executes, and the 2026 build repacks extracontent/translations, so the shipped manifest
+    // hash for corescriptlocalization.csv legitimately differs from what players have on disk.
+    // Striking on it filled the log with "modified-client-file" and closed the game for nothing.
+    private static readonly HashSet<string> UnpolicedFiles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "extracontent/translations/corescriptlocalization.csv",
+    };
     // Only strike on something still unexplained on the next pass: modules load and injector
     // handles appear in between our snapshots, especially while the game is starting.
     private readonly HashSet<string> pending = new();
@@ -168,6 +176,7 @@ internal sealed class Scans
             // Client folder: must be a file we ship, unchanged.
             if (manifest == null) return null;
             var rel = path[clientDir.Length..].Replace('\\', '/').ToLowerInvariant();
+            if (UnpolicedFiles.Contains(rel)) return null;
             var hash = Trust.Sha256(path);
             if (manifest.TryGetValue(rel, out var expected) && expected == hash) return null;
             if (!First("client|" + rel + "|" + hash)) return null;
@@ -435,6 +444,7 @@ internal sealed class Scans
         if (manifest == null) yield break;
         foreach (var (rel, expected) in manifest)
         {
+            if (UnpolicedFiles.Contains(rel)) continue; // localization data, not policed
             var path = Path.Combine(clientDir, rel.Replace('/', '\\'));
             if (!File.Exists(path)) continue;
             var hash = Trust.Sha256(path);
