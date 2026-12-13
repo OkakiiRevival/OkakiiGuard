@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.Core;
 
 internal static class Native
 {

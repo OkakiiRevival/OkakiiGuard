@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.AntiCheat;
 
 internal enum TrustLevel
 {

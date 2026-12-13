@@ -1,6 +1,7 @@
 using System;
+using OkakiiGuard.Core;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.AntiCheat;
 
 // Resists tampering with the guard process itself. A debugger attached to the guard is how a cheater
 // would trace, patch, or neuter it, so finding one is itself strong evidence - it's reported before

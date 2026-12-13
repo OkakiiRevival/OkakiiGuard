@@ -28,17 +28,28 @@ OkakiiGuard.exe --parent <gamePid> --ticket <session> --place <id> --year <2018|
 
 ## Source layout
 
-| File | Responsibility |
-|------|----------------|
-| `Program.cs`    | Entry point, arg parsing, client verification, heartbeat loop, scan loop, reporting. |
-| `Scans.cs`      | Detections: loaded modules, **kernel drivers**, handles, memory, threads, debugger. |
-| `Trust.cs`      | Signature/trust evaluation (WinVerifyTrust + publisher allowlist, location rules). |
-| `Tools.cs`      | Known-tool / blocklist process checks. |
-| `FpsUnlock.cs`  | Built-in FPS unlocker (writes the scheduler frame target in the game process). |
-| `SelfDefense.cs`| Anti-debug / self-protection for the guard itself. |
-| `DiscordRpc.cs` | Discord Rich Presence (game name, year, headshot, Website/Discord buttons). |
-| `Native.cs`     | P/Invoke declarations and native structs. |
-| `Obf.cs`        | Lightly obfuscated endpoint/key constants. |
+One project and one exe (the launcher downloads only `OkakiiGuard.exe`), split into modules. Each folder is
+a namespace of the same name, e.g. `Misc/` is `OkakiiGuard.Misc`.
+
+| Module | File | Responsibility |
+|--------|------|----------------|
+| `OkakiiGuard` | `Program.cs` | Entry point: arguments, start-up order, scan loop, closing the game. |
+| `OkakiiGuard.AntiCheat` | `Scans.cs` | Detections: loaded modules, **kernel drivers**, handles, memory, threads, debugger. |
+| | `Tools.cs` | Known-tool / blocklist process checks. |
+| | `Trust.cs` | Signature/trust evaluation (WinVerifyTrust + publisher allowlist, location rules). |
+| | `ClientCheck.cs` | Confirms the process is a published Okakii client. |
+| | `GameJob.cs` | Kill-on-close job: if the guard dies, the game closes. |
+| | `SelfDefense.cs` | Anti-debug / self-protection for the guard itself. |
+| | `Finding.cs` | What a detection reports (strong or weak, with evidence). |
+| `OkakiiGuard.Misc` | `DiscordRpc.cs` | Discord Rich Presence (game name, year, headshot, Website/Discord buttons). |
+| | `FpsUnlock.cs` | Built-in FPS unlocker (writes the scheduler frame target in the game process). |
+| | `WindowTitle.cs` | Renames the game window to Okakii and gives it the icon. |
+| `OkakiiGuard.Server` | `GuardServer.cs` | Sign-in, manifests, blocklist, signed heartbeats, reports. |
+| `OkakiiGuard.Core` | `Native.cs` | P/Invoke declarations and native structs. |
+| | `Obf.cs` | Lightly obfuscated endpoint/key constants. |
+| | `GuardLog.cs` | Debug log, only with `OKAKII_GUARD_DEBUG=1`. |
+
+Features that aren't about cheating go in `Misc`. `AntiCheat` and `Misc` don't use each other.
 
 ## Detections
 

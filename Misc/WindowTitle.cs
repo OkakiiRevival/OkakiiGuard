@@ -3,8 +3,9 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using OkakiiGuard.Core;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.Misc;
 
 // Rebrands the game window: the 2018 client builds its "Roblox" title at runtime and the 2021
 // client's strings are VMProtect-packed, so neither can be patched in the exe. Renames any of the

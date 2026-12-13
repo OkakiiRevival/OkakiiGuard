@@ -1,8 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
+using OkakiiGuard.Core;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.Misc;
 
 // Built-in FPS unlocker. Same approach as rbxfpsunlocker's 32-bit path (github.com/axstin/rbxfpsunlocker, MIT):
 // find GetTaskScheduler via its caller's signature, read the TaskScheduler singleton, find the frame-delay
