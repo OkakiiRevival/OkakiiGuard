@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.Core;
 
 // Sensitive strings are stored XOR-encoded (first byte = key) so a plain `strings` dump of the
 // binary doesn't reveal the report endpoint, the session cookie name, or where the hwid comes from.

@@ -6,7 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.Misc;
 
 internal static class DiscordRpc
 {

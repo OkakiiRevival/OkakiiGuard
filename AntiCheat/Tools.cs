@@ -5,8 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using OkakiiGuard.Core;
 
-namespace OkakiiGuard;
+namespace OkakiiGuard.AntiCheat;
 
 /// <summary>
 /// Cheat tools running anywhere on the PC while the game is open, not only ones already touching it.

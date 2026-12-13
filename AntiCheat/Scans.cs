@@ -4,13 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using OkakiiGuard.Core;
 
-namespace OkakiiGuard;
-
-internal sealed record Evidence(string? path, string? sha256, string? signer, string? detail);
-
-/// <summary>Strong = certain enough to close the game. Weak = sent to staff for review only.</summary>
-internal sealed record Finding(string Kind, bool Strong, string Summary, List<Evidence> Evidence, string DedupeKey);
+namespace OkakiiGuard.AntiCheat;
 
 internal sealed record ModuleRange(string Path, ulong Base, ulong End);
 
